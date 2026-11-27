@@ -85,13 +85,7 @@ fun HomeScreen(
     val drankDaysStr = prefs.getString("drank_days", "") ?: ""
     val drankDays = remember(drankDaysStr, abstinenceVersion) { if (drankDaysStr.isEmpty()) emptySet() else drankDaysStr.split(",").map { it.toInt() }.toSet() }
     
-    val todayDiff = remember(startDate) {
-        if (startDate == 0L) 0 else {
-            val cal1 = Calendar.getInstance().apply { timeInMillis = startDate; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }
-            val cal2 = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }
-            ((cal2.timeInMillis - cal1.timeInMillis) / (1000 * 60 * 60 * 24)).toInt()
-        }
-    }
+    val todayDiff = AbstinenceState.todayDiff(startDate)
     val validStreak = if (drankDays.contains(todayDiff)) 0 else todayDiff - drankDays.count { it < todayDiff }
 
     val totalCount = items.size
@@ -167,8 +161,10 @@ fun HomeScreen(
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
+                        val drankToday = drankDays.contains(todayDiff)
                         val titleText = if (isTracking) {
-                            "不喝打卡第 ${todayDiff + 1}/$targetDays 天，\n继续保持>"
+                            if (drankToday) "不喝打卡第 ${todayDiff + 1}/$targetDays 天，\n今天喝了>"
+                            else "不喝打卡第 ${todayDiff + 1}/$targetDays 天，\n继续保持>"
                         } else {
                             "今天喝点什么呢？\n去记一杯吧>"
                         }

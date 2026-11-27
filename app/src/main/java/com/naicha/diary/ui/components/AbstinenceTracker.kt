@@ -61,14 +61,8 @@ fun AbstinenceTracker(
         if (drankDaysStr.isEmpty()) emptySet() else drankDaysStr.split(",").map { it.toInt() }.toSet()
     }
 
-    val todayDiff = remember(startDate) {
-        if (startDate == 0L) 0
-        else {
-            val cal1 = Calendar.getInstance().apply { timeInMillis = startDate; set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }
-            val cal2 = Calendar.getInstance().apply { set(Calendar.HOUR_OF_DAY, 0); set(Calendar.MINUTE, 0); set(Calendar.SECOND, 0) }
-            ((cal2.timeInMillis - cal1.timeInMillis) / (1000 * 60 * 60 * 24)).toInt()
-        }
-    }
+    // 每次重组都按最新日期算，跨零点后自动标记时展示不会停在旧的一天
+    val todayDiff = AbstinenceState.todayDiff(startDate)
 
     val isTodayDrank = drankDays.contains(todayDiff)
 
