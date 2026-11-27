@@ -1,9 +1,6 @@
 package com.naicha.diary.ui.components
 
-import android.appwidget.AppWidgetManager
-import android.content.ComponentName
 import android.content.Context
-import android.content.Intent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
@@ -29,7 +26,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
-import com.naicha.diary.widget.AbstinenceWidget
+import com.naicha.diary.data.AbstinenceState
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -47,7 +44,16 @@ fun AbstinenceTracker(
     var targetDays by remember { mutableIntStateOf(prefs.getInt("target_days", 7)) }
     var startDate by remember { mutableLongStateOf(prefs.getLong("start_date", 0L)) }
     var drankDaysStr by remember { mutableStateOf(prefs.getString("drank_days", "") ?: "") }
-    
+
+    // 记一杯落库时会自动标记当天，这里跟着状态版本重新读取，保证界面同步
+    val abstinenceVersion by AbstinenceState.version.collectAsState()
+    LaunchedEffect(abstinenceVersion) {
+        isTracking = prefs.getBoolean("is_tracking", false)
+        targetDays = prefs.getInt("target_days", 7)
+        startDate = prefs.getLong("start_date", 0L)
+        drankDaysStr = prefs.getString("drank_days", "") ?: ""
+    }
+
     var selectedGoal by remember { mutableIntStateOf(7) }
     var showEndDialog by remember { mutableStateOf(false) }
 
@@ -122,7 +128,7 @@ fun AbstinenceTracker(
                                     .putLong("start_date", System.currentTimeMillis())
                                     .putString("drank_days", "")
                                     .apply()
-                                updateWidget(context) // 刷新小组件
+                                AbstinenceState.notifyChanged(context) // 刷新界面与小组件
                             }
                             .padding(vertical = 14.dp),
                         contentAlignment = Alignment.Center
@@ -286,7 +292,7 @@ fun AbstinenceTracker(
                         val newDrankDays = if (isTodayDrank) drankDays - todayDiff else drankDays + todayDiff
                         drankDaysStr = newDrankDays.joinToString(",")
                         prefs.edit().putString("drank_days", drankDaysStr).apply()
-                        updateWidget(context) // 刷新小组件
+                        AbstinenceState.notifyChanged(context) // 刷新界面与小组件
                     }
                     .padding(vertical = 16.dp),
                 contentAlignment = Alignment.Center
@@ -344,7 +350,7 @@ fun AbstinenceTracker(
                                 .clickable {
                                     isTracking = false
                                     prefs.edit().putBoolean("is_tracking", false).apply()
-                                    updateWidget(context) // 刷新小组件
+                                    AbstinenceState.notifyChanged(context) // 刷新界面与小组件
                                     showEndDialog = false
                                 }
                                 .padding(vertical = 14.dp),
@@ -359,20 +365,7 @@ fun AbstinenceTracker(
     }
 }
 
-// ================== 下面是工具函数和小组件刷新逻辑 ==================
-
-private fun updateWidget(context: Context) {
-    val manager = AppWidgetManager.getInstance(context)
-    val component = ComponentName(context, AbstinenceWidget::class.java)
-    val ids = manager.getAppWidgetIds(component)
-    if (ids.isNotEmpty()) {
-        val intent = Intent(context, AbstinenceWidget::class.java).apply {
-            action = AppWidgetManager.ACTION_APPWIDGET_UPDATE
-            putExtra(AppWidgetManager.EXTRA_APPWIDGET_IDS, ids)
-        }
-        context.sendBroadcast(intent)
-    }
-}
+// ================== 下面是工具函数 ==================
 
 @Composable
 private fun GoalChip(text: String, selected: Boolean, onClick: () -> Unit) {

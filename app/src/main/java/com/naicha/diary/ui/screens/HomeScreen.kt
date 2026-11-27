@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.naicha.diary.R
+import com.naicha.diary.data.AbstinenceState
 import com.naicha.diary.data.BrandStore
 import com.naicha.diary.data.Catalog
 import com.naicha.diary.data.Drink
@@ -77,11 +78,12 @@ fun HomeScreen(
     val achievementSheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     val prefs = remember { context.getSharedPreferences("abstinence_prefs", android.content.Context.MODE_PRIVATE) }
+    val abstinenceVersion by AbstinenceState.version.collectAsState()
     val isTracking = prefs.getBoolean("is_tracking", false)
     val targetDays = prefs.getInt("target_days", 7)
     val startDate = prefs.getLong("start_date", 0L)
     val drankDaysStr = prefs.getString("drank_days", "") ?: ""
-    val drankDays = remember(drankDaysStr) { if (drankDaysStr.isEmpty()) emptySet() else drankDaysStr.split(",").map { it.toInt() }.toSet() }
+    val drankDays = remember(drankDaysStr, abstinenceVersion) { if (drankDaysStr.isEmpty()) emptySet() else drankDaysStr.split(",").map { it.toInt() }.toSet() }
     
     val todayDiff = remember(startDate) {
         if (startDate == 0L) 0 else {

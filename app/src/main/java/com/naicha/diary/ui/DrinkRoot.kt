@@ -40,6 +40,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.naicha.diary.app
+import com.naicha.diary.data.AbstinenceState
 import com.naicha.diary.data.AppSettings
 import com.naicha.diary.data.Drink
 import com.naicha.diary.notify.LiveUpdateNotifier
@@ -282,6 +283,8 @@ fun DrinkRoot() {
                     context.sendBroadcast(intent)
                 }
                 if (editing == null) repository.add(drink) else repository.update(drink)
+                // 记一杯落库后，本轮不喝打卡里自动把这一天标成「喝了」
+                AbstinenceState.markDrankAt(context.applicationContext, drink.timestamp)
                 showRecord = false
                 editing = null
                 aiImage = null
